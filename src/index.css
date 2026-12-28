@@ -1,0 +1,115 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-background: hsl(32 48% 97%);
+  --color-foreground: hsl(16 42% 14%);
+  --color-card: hsl(36 60% 99%);
+  --color-card-foreground: hsl(16 42% 14%);
+  --color-provider-panel: hsl(36 60% 99%);
+  --color-popover: hsl(36 60% 99%);
+  --color-popover-foreground: hsl(16 42% 14%);
+  --color-primary: hsl(14 68% 36%);
+  --color-primary-foreground: hsl(30 70% 97%);
+  --color-hero-foreground: hsl(0 0% 100%);
+  --color-service-top: hsl(28 72% 94%);
+  --color-service-middle: hsl(8 62% 90%);
+  --color-service-bottom: hsl(32 82% 62%);
+  --color-secondary: hsl(28 74% 54%);
+  --color-secondary-foreground: hsl(16 42% 14%);
+  --color-muted: hsl(28 32% 91%);
+  --color-muted-foreground: hsl(16 28% 32%);
+  --color-accent: hsl(16 62% 94%);
+  --color-accent-foreground: hsl(16 42% 14%);
+  --color-destructive: hsl(348 85% 52%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+  --color-border: hsl(24 28% 78%);
+  --color-input: hsl(24 28% 78%);
+  --color-ring: hsl(14 68% 36%);
+
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  --header-height: 5.5rem;
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 639px) {
+  body,
+  p {
+    font-size: 14px;
+  }
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+h2 {
+  font-size: min(3rem, 12.5vw) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.04em;
+}
+
+@media (min-width: 640px) {
+  h2 {
+    font-size: 3.75rem !important;
+  }
+}
+
+h3 {
+  font-size: 20px !important;
+  line-height: 1.25 !important;
+}
+
+.section-subtitle {
+  font-size: 22px !important;
+  font-weight: 400 !important;
+}
+
+.about-subtitle {
+  font-size: 20px !important;
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .section-subtitle,
+  .about-subtitle {
+    font-size: 14px !important;
+  }
+}
+
+.hero-readability-gradient {
+  background: linear-gradient(
+    90deg,
+    rgba(62, 24, 14, 0.72),
+    rgba(156, 58, 28, 0.32) 36%,
+    rgba(156, 58, 28, 0) 68%
+  );
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+::selection {
+  background: hsl(14 68% 36% / 0.22);
+}
