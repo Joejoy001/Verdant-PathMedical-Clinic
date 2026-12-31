@@ -1,0 +1,11 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_N8N_BOOKING_WEBHOOK_URL?: string;
+  readonly VITE_N8N_READ_WEBHOOK_URL?: string;
+  readonly VITE_BOOKINGS_SHEET_URL?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
