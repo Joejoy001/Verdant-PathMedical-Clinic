@@ -9,6 +9,7 @@ import {
   Plus,
   Sparkles,
 } from "lucide-react";
+import { isBookingFormConfigured, submitBooking } from "../booking";
 import { CLINIC, CONTACT_IMAGE, FAQS, SERVICES } from "../data";
 import { useIsDesktop } from "./Sections";
 
@@ -21,17 +22,31 @@ function AppointmentForm() {
     phone: "",
     specialty: "Primary Care",
     preferred_date: "",
+    preferred_time: "",
   });
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const [reference, setReference] = useState("");
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSending(true);
-    // Simulate submission (original wrote to the clinic database)
-    await new Promise((r) => setTimeout(r, 900));
-    setSending(false);
-    setDone(true);
+    setError("");
+
+    try {
+      const booking = await submitBooking({ ...form });
+      setReference(booking.id);
+      setDone(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again or call the clinic."
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   if (done) {
@@ -41,6 +56,18 @@ function AppointmentForm() {
         <h3 className="mt-5 text-3xl font-semibold">Request received.</h3>
         <p className="mt-3 text-muted-foreground">
           Our care team will call you within one business day.
+        </p>
+        {reference && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Reference:{" "}
+            <span className="font-semibold text-foreground">
+              {reference.slice(0, 8).toUpperCase()}
+            </span>
+          </p>
+        )}
+        <p className="mt-3 text-sm text-muted-foreground">
+          If you provided an email address, a confirmation and 24-hour/1-hour
+          reminders will be sent to you.
         </p>
       </div>
     );
@@ -55,6 +82,20 @@ function AppointmentForm() {
       <h3 className="mt-4 text-3xl font-medium tracking-[-.03em] sm:text-4xl">
         Request an appointment
       </h3>
+
+      {!isBookingFormConfigured() && (
+        <p className="mt-6 rounded-2xl bg-accent p-4 text-sm text-accent-foreground">
+          Online booking is being connected. You can still call us at{" "}
+          <a className="font-semibold underline" href={CLINIC.phoneHref}>
+            {CLINIC.phoneDisplay}
+          </a>{" "}
+          or email{" "}
+          <a className="font-semibold underline" href={`mailto:${CLINIC.email}`}>
+            {CLINIC.email}
+          </a>
+          .
+        </p>
+      )}
 
       <form onSubmit={submit} className="mt-8 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <input
@@ -94,12 +135,32 @@ function AppointmentForm() {
           ))}
         </select>
         <input
+          required
           aria-label="Preferred date"
           type="date"
           className={`${inputClass} sm:col-span-2`}
           value={form.preferred_date}
           onChange={(e) => setForm({ ...form, preferred_date: e.target.value })}
         />
+        <input
+          required
+          aria-label="Preferred appointment time"
+          type="time"
+          className={`${inputClass} sm:col-span-2`}
+          value={form.preferred_time}
+          onChange={(e) => setForm({ ...form, preferred_time: e.target.value })}
+        />
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          The appointment time is interpreted in your device&apos;s time zone.
+        </p>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-2xl bg-destructive/10 p-4 text-sm text-destructive sm:col-span-2"
+          >
+            {error}
+          </p>
+        )}
         <button
           type="submit"
           disabled={sending}
@@ -315,6 +376,12 @@ export function Footer({
               className="text-left hover:underline"
             >
               Accessibility Statement
+            </button>
+            <button
+              onClick={() => onNavigate("/dashboard")}
+              className="text-left font-semibold hover:underline"
+            >
+              Staff dashboard
             </button>
           </nav>
           <p className="flex items-center gap-3 leading-5">

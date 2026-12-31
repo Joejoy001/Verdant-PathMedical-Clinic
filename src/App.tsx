@@ -9,14 +9,16 @@ import {
   Team,
 } from "./components/Sections";
 import { Contact, Faq, Footer } from "./components/Contact";
+import { Dashboard } from "./components/Dashboard";
 import { AccessibilityStatement, PrivacyPolicy } from "./components/Legal";
 import { CLINIC } from "./data";
 
-type Route = "/" | "/privacy-policy" | "/accessibility-statement";
+type Route = "/" | "/privacy-policy" | "/accessibility-statement" | "/dashboard";
 
 function routeFromPath(pathname: string): Route {
   if (pathname === "/privacy-policy") return "/privacy-policy";
   if (pathname === "/accessibility-statement") return "/accessibility-statement";
+  if (pathname === "/dashboard") return "/dashboard";
   return "/";
 }
 
@@ -58,6 +60,9 @@ export default function App() {
   }
   if (route === "/accessibility-statement") {
     return <AccessibilityStatement onBack={() => navigate("/")} />;
+  }
+  if (route === "/dashboard") {
+    return <Dashboard onBack={() => navigate("/")} />;
   }
 
   return (

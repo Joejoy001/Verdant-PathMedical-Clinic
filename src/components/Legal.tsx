@@ -70,11 +70,13 @@ export function PrivacyPolicy({ onBack }: { onBack: () => void }) {
       </Section>
       <Section heading="Storage and retention">
         <p>
-          Form submissions are stored in the clinic’s secured application
-          database and are accessible only to authorized administrators. We
-          retain information only as long as reasonably necessary for care
-          coordination, business records, security, and applicable legal
-          obligations, then delete or anonymize it.
+          Form submissions are sent through the clinic’s automation service to
+          a Google Sheet used for booking records and may be emailed to
+          authorized clinic staff. Access to these records is limited to
+          authorized administrators. We retain information only as long as
+          reasonably necessary for care coordination, business records,
+          security, and applicable legal obligations, then delete or anonymize
+          it.
         </p>
       </Section>
       <Section heading="Your choices">

@@ -1,0 +1,1179 @@
+{
+  "name": "Verdant Path — Clinic Bookings",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "verdant-path-booking",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "vp-booking-webhook-0001",
+      "name": "Booking webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "15aeded4-1b9d-4dc1-aa2d-a27f541088bc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $input.first().json;\nconst body = request.body && typeof request.body === 'object' ? request.body : request;\nconst text = (value) => typeof value === 'string' ? value.trim() : value == null ? '' : String(value);\nconst booking = {\n  id: text(body.id) || `VP-${Date.now()}`,\n  timestamp: text(body.timestamp) || new Date().toISOString(),\n  name: text(body.name),\n  email: text(body.email),\n  phone: text(body.phone),\n  specialty: text(body.specialty),\n  preferred_date: text(body.preferred_date),\n  preferred_time: text(body.preferred_time),\n  preferred_timezone: text(body.preferred_timezone) || 'UTC',\n  appointment_datetime: '',\n  status: 'new',\n  notes: text(body.notes),\n  clinicEmail: $env.CLINIC_NOTIFICATION_EMAIL || 'care@verdantpath.se'\n};\nconst datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;\nif (!booking.name || !booking.phone || !booking.specialty || !datePattern.test(booking.preferred_date) || !timePattern.test(booking.preferred_time)) {\n  throw new Error('Missing or invalid required booking fields: name, phone, specialty, preferred_date, preferred_time');\n}\nconst zonedDateTimeToUtc = (date, time, timeZone) => {\n  const [year, month, day] = date.split('-').map(Number);\n  const [hour, minute] = time.split(':').map(Number);\n  const target = Date.UTC(year, month - 1, day, hour, minute, 0);\n  const targetDate = new Date(target);\n  if (targetDate.getUTCFullYear() !== year || targetDate.getUTCMonth() !== month - 1 || targetDate.getUTCDate() !== day) {\n    throw new Error('Invalid appointment calendar date');\n  }\n  const partsAt = (timestamp) => {\n    const parts = new Intl.DateTimeFormat('en-US', {\n      timeZone,\n      hourCycle: 'h23',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n      hour: '2-digit',\n      minute: '2-digit',\n      second: '2-digit'\n    }).formatToParts(new Date(timestamp));\n    const values = {};\n    for (const part of parts) {\n      if (part.type !== 'literal') values[part.type] = part.value;\n    }\n    return Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second));\n  };\n  let timestamp = target;\n  for (let i = 0; i < 3; i++) {\n    const offset = partsAt(timestamp) - timestamp;\n    timestamp = target - offset;\n  }\n  return new Date(timestamp);\n};\ntry {\n  booking.appointment_datetime = zonedDateTimeToUtc(booking.preferred_date, booking.preferred_time, booking.preferred_timezone).toISOString();\n} catch (error) {\n  throw new Error(`Invalid appointment date, time, or time zone: ${error.message}`);\n}\nreturn [{ json: booking }];"
+      },
+      "id": "vp-booking-normalize-001",
+      "name": "Normalize booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JpaZbhCRzLCcRoXrEAzSlGstmDVbQNDXI3cgWN7tYIE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.timestamp }}",
+            "Submission ID": "={{ $json.id }}",
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ $json.phone }}",
+            "Specialty": "={{ $json.specialty }}",
+            "Preferred Date": "={{ $json.preferred_date }}",
+            "Status": "={{ $json.status }}",
+            "Notes": "={{ $json.notes }}",
+            "Appointment Time": "={{ $json.preferred_time }}",
+            "Appointment Timezone": "={{ $json.preferred_timezone }}",
+            "Appointment Datetime (UTC)": "={{ $json.appointment_datetime }}",
+            "24h Reminder Status": "",
+            "1h Reminder Status": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submission ID",
+              "displayName": "Submission ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Specialty",
+              "displayName": "Specialty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Date",
+              "displayName": "Preferred Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Timezone",
+              "displayName": "Appointment Timezone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Datetime (UTC)",
+              "displayName": "Appointment Datetime (UTC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "24h Reminder Status",
+              "displayName": "24h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "1h Reminder Status",
+              "displayName": "1h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "resource": "sheet"
+      },
+      "id": "vp-booking-sheet-0001",
+      "name": "Append booking to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const booking = $node['Normalize booking'].json;\nreturn [{ json: { ...booking } }];"
+      },
+      "id": "vp-booking-prepare-001",
+      "name": "Prepare email data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "New Verdant Path booking — {{ $json.name }}",
+        "emailType": "text",
+        "message": "New appointment request\n\nReference: {{ $json.id }}\nName: {{ $json.name }}\nEmail: {{ $json.email || 'Not provided' }}\nPhone: {{ $json.phone }}\nSpecialty: {{ $json.specialty }}\nPreferred date: {{ $json.preferred_date }}\nPreferred time: {{ $json.preferred_time }} ({{ $json.preferred_timezone }})",
+        "options": {},
+        "sendTo": "={{ $json.clinicEmail }}"
+      },
+      "id": "vp-booking-clinic-mail",
+      "name": "Send clinic notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "vp-patient-email-condition",
+              "leftValue": "={{ $('Prepare email data').item.json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "vp-booking-has-email-1",
+      "name": "Has patient email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "We received your Verdant Path appointment request",
+        "emailType": "text",
+        "message": "Hello {{ $('Prepare email data').item.json.name }},\n\nWe received your appointment request for {{ $('Prepare email data').item.json.specialty }} on {{ $('Prepare email data').item.json.preferred_date }} at {{ $('Prepare email data').item.json.preferred_time }} ({{ $('Prepare email data').item.json.preferred_timezone }}).\n\nReference: {{ $('Prepare email data').item.json.id }}\n\nOur care team will contact you within one business day to confirm the visit.\n\nVerdant Path Medical Clinic",
+        "options": {},
+        "sendTo": "={{ $('Prepare email data').item.json.email }}"
+      },
+      "id": "vp-booking-patient-mail",
+      "name": "Send patient confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, reference: $('Prepare email data').item.json.id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "vp-booking-response-01",
+      "name": "Booking response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "verdant-path-bookings-read",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "vp-dashboard-webhook-01",
+      "name": "Dashboard webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "c8eaccd1-1a1e-4f49-ae92-6e5e972a2160"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $node['Dashboard webhook'].json;\nconst headers = request.headers || {};\nconst supplied = headers['x-staff-key'] || headers['X-Staff-Key'];\nconst expected = $env.DASHBOARD_STAFF_KEY;\nconst allowed = Boolean(expected && supplied && supplied === expected);\nreturn [{ json: { access: allowed ? 'allowed' : 'denied' } }];"
+      },
+      "id": "vp-dashboard-auth-0001",
+      "name": "Check dashboard access",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "vp-dashboard-access-condition",
+              "leftValue": "={{ $json.access }}",
+              "rightValue": "allowed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "vp-dashboard-access-if-001",
+      "name": "Dashboard authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        240,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1JpaZbhCRzLCcRoXrEAzSlGstmDVbQNDXI3cgWN7tYIE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "options": {},
+        "resource": "sheet"
+      },
+      "id": "vp-dashboard-sheet-001",
+      "name": "Read bookings from Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nreturn [{ json: { bookings: rows } }];"
+      },
+      "id": "vp-dashboard-shape-0001",
+      "name": "Shape dashboard rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "vp-dashboard-response-1",
+      "name": "Dashboard response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"Unauthorized\" } }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "vp-dashboard-denied-001",
+      "name": "Dashboard denied response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        480,
+        620
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "vp-booking-error-trigger-001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst execution = input.execution || {};\nconst trigger = input.trigger || {};\nconst error = execution.error || trigger.error || {};\nconst errorMessage = error.message || error.description || (typeof error === 'string' ? error : 'Unknown workflow error');\nconst workflow = input.workflow || {};\nreturn [{ json: {\n  clinicEmail: $env.CLINIC_NOTIFICATION_EMAIL || 'care@verdantpath.se',\n  errorMessage,\n  failedNode: execution.lastNodeExecuted || 'Unknown',\n  workflowName: workflow.name || 'Verdant Path — Clinic Bookings',\n  executionId: execution.id || 'Not available',\n  errorUrl: execution.url || '',\n  occurredAt: new Date().toISOString()\n} }];"
+      },
+      "id": "vp-booking-error-prepare-001",
+      "name": "Prepare clinic error alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "Verdant Path workflow error — {{ $json.failedNode }}",
+        "emailType": "text",
+        "message": "Workflow error\n\nWorkflow: {{ $json.workflowName }}\nFailed node: {{ $json.failedNode }}\nError: {{ $json.errorMessage }}\nExecution ID: {{ $json.executionId }}\nExecution URL: {{ $json.errorUrl }}\nOccurred: {{ $json.occurredAt }}",
+        "options": {},
+        "sendTo": "={{ $json.clinicEmail }}"
+      },
+      "id": "vp-booking-error-mail-001",
+      "name": "Send clinic error alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "vp-reminder-schedule-001",
+      "name": "Reminder schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1JpaZbhCRzLCcRoXrEAzSlGstmDVbQNDXI3cgWN7tYIE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "vp-reminder-sheet-001",
+      "name": "Read bookings for reminders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst clinicEmail = $env.CLINIC_NOTIFICATION_EMAIL || 'care@verdantpath.se';\nconst now = Date.now();\nconst hourMs = 60 * 60 * 1000;\nconst reminderHours = 24;\nconst statusField = '24h Reminder Status';\nconst jobs = [];\nconst value = (row, key) => row[key] == null ? '' : String(row[key]).trim();\nfor (const row of rows) {\n  const bookingId = value(row, 'Submission ID') || value(row, 'submission_id') || value(row, 'id');\n  if (!bookingId || value(row, statusField)) continue;\n  const appointmentValue = value(row, 'Appointment Datetime (UTC)') || value(row, 'appointment_datetime');\n  const appointment = new Date(appointmentValue);\n  if (Number.isNaN(appointment.getTime())) continue;\n  const appointmentTime = appointment.getTime();\n  const reminderTime = appointmentTime - reminderHours * hourMs;\n  if (now < reminderTime || now >= appointmentTime) continue;\n  // Do not send an outdated 24-hour reminder during the final hour.\n  if (reminderHours === 24 && now >= appointmentTime - hourMs) continue;\n  const patientEmail = value(row, 'Email') || value(row, 'email');\n  const validPatientEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(patientEmail);\n  const recipients = [...new Set([clinicEmail, validPatientEmail ? patientEmail : ''].filter(Boolean))].join(', ');\n  if (!recipients) continue;\n  const name = value(row, 'Name') || value(row, 'name') || 'there';\n  const date = value(row, 'Preferred Date') || value(row, 'preferred_date');\n  const time = value(row, 'Appointment Time') || value(row, 'preferred_time') || '';\n  const zone = value(row, 'Appointment Timezone') || value(row, 'preferred_timezone') || 'UTC';\n  const specialty = value(row, 'Specialty') || value(row, 'specialty') || 'Not provided';\n  const when = `${date}${time ? ` at ${time}` : ''} (${zone})`;\n  const label = reminderHours === 24 ? '24 hours' : '1 hour';\n  jobs.push({ json: {\n    bookingId,\n    recipients,\n    reminderStatus: `sent ${new Date().toISOString()}`,\n    subject: `Verdant Path appointment reminder — ${label}`,\n    message: `Hello ${name},\\n\\nThis is a reminder that your Verdant Path appointment is in ${label}.\\n\\nAppointment: ${when}\\nSpecialty: ${specialty}\\nReference: ${bookingId}\\n\\nPlease contact the clinic if you need to change or cancel this appointment.\\n\\nVerdant Path Medical Clinic`\n  } });\n}\nreturn jobs;"
+      },
+      "id": "vp-reminder-24-prepare-001",
+      "name": "Prepare 24-hour reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {},
+        "sendTo": "={{ $json.recipients }}"
+      },
+      "id": "vp-reminder-24-mail-001",
+      "name": "Send 24-hour reminders",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JpaZbhCRzLCcRoXrEAzSlGstmDVbQNDXI3cgWN7tYIE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Submission ID": "={{ $('Prepare 24-hour reminders').item.json.bookingId }}",
+            "24h Reminder Status": "={{ $('Prepare 24-hour reminders').item.json.reminderStatus }}"
+          },
+          "matchingColumns": [
+            "Submission ID"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submission ID",
+              "displayName": "Submission ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Specialty",
+              "displayName": "Specialty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Date",
+              "displayName": "Preferred Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Timezone",
+              "displayName": "Appointment Timezone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Datetime (UTC)",
+              "displayName": "Appointment Datetime (UTC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "24h Reminder Status",
+              "displayName": "24h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "1h Reminder Status",
+              "displayName": "1h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "vp-reminder-24-update-001",
+      "name": "Mark 24-hour reminder sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst clinicEmail = $env.CLINIC_NOTIFICATION_EMAIL || 'care@verdantpath.se';\nconst now = Date.now();\nconst hourMs = 60 * 60 * 1000;\nconst reminderHours = 1;\nconst statusField = '1h Reminder Status';\nconst jobs = [];\nconst value = (row, key) => row[key] == null ? '' : String(row[key]).trim();\nfor (const row of rows) {\n  const bookingId = value(row, 'Submission ID') || value(row, 'submission_id') || value(row, 'id');\n  if (!bookingId || value(row, statusField)) continue;\n  const appointmentValue = value(row, 'Appointment Datetime (UTC)') || value(row, 'appointment_datetime');\n  const appointment = new Date(appointmentValue);\n  if (Number.isNaN(appointment.getTime())) continue;\n  const appointmentTime = appointment.getTime();\n  const reminderTime = appointmentTime - reminderHours * hourMs;\n  if (now < reminderTime || now >= appointmentTime) continue;\n  // Do not send an outdated 24-hour reminder during the final hour.\n  if (reminderHours === 24 && now >= appointmentTime - hourMs) continue;\n  const patientEmail = value(row, 'Email') || value(row, 'email');\n  const validPatientEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(patientEmail);\n  const recipients = [...new Set([clinicEmail, validPatientEmail ? patientEmail : ''].filter(Boolean))].join(', ');\n  if (!recipients) continue;\n  const name = value(row, 'Name') || value(row, 'name') || 'there';\n  const date = value(row, 'Preferred Date') || value(row, 'preferred_date');\n  const time = value(row, 'Appointment Time') || value(row, 'preferred_time') || '';\n  const zone = value(row, 'Appointment Timezone') || value(row, 'preferred_timezone') || 'UTC';\n  const specialty = value(row, 'Specialty') || value(row, 'specialty') || 'Not provided';\n  const when = `${date}${time ? ` at ${time}` : ''} (${zone})`;\n  const label = reminderHours === 24 ? '24 hours' : '1 hour';\n  jobs.push({ json: {\n    bookingId,\n    recipients,\n    reminderStatus: `sent ${new Date().toISOString()}`,\n    subject: `Verdant Path appointment reminder — ${label}`,\n    message: `Hello ${name},\\n\\nThis is a reminder that your Verdant Path appointment is in ${label}.\\n\\nAppointment: ${when}\\nSpecialty: ${specialty}\\nReference: ${bookingId}\\n\\nPlease contact the clinic if you need to change or cancel this appointment.\\n\\nVerdant Path Medical Clinic`\n  } });\n}\nreturn jobs;"
+      },
+      "id": "vp-reminder-1-prepare-001",
+      "name": "Prepare 1-hour reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {},
+        "sendTo": "={{ $json.recipients }}"
+      },
+      "id": "vp-reminder-1-mail-001",
+      "name": "Send 1-hour reminders",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        1320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JpaZbhCRzLCcRoXrEAzSlGstmDVbQNDXI3cgWN7tYIE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Submission ID": "={{ $('Prepare 1-hour reminders').item.json.bookingId }}",
+            "1h Reminder Status": "={{ $('Prepare 1-hour reminders').item.json.reminderStatus }}"
+          },
+          "matchingColumns": [
+            "Submission ID"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submission ID",
+              "displayName": "Submission ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Specialty",
+              "displayName": "Specialty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Date",
+              "displayName": "Preferred Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Timezone",
+              "displayName": "Appointment Timezone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Datetime (UTC)",
+              "displayName": "Appointment Datetime (UTC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "24h Reminder Status",
+              "displayName": "24h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "1h Reminder Status",
+              "displayName": "1h Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "vp-reminder-1-update-001",
+      "name": "Mark 1-hour reminder sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        1320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Booking webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize booking": {
+      "main": [
+        [
+          {
+            "node": "Append booking to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append booking to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare email data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare email data": {
+      "main": [
+        [
+          {
+            "node": "Send clinic notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send clinic notification": {
+      "main": [
+        [
+          {
+            "node": "Has patient email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has patient email?": {
+      "main": [
+        [
+          {
+            "node": "Send patient confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Booking response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send patient confirmation": {
+      "main": [
+        [
+          {
+            "node": "Booking response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard webhook": {
+      "main": [
+        [
+          {
+            "node": "Check dashboard access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check dashboard access": {
+      "main": [
+        [
+          {
+            "node": "Dashboard authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read bookings from Sheet": {
+      "main": [
+        [
+          {
+            "node": "Shape dashboard rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape dashboard rows": {
+      "main": [
+        [
+          {
+            "node": "Dashboard response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard authorized?": {
+      "main": [
+        [
+          {
+            "node": "Read bookings from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dashboard denied response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare clinic error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare clinic error alert": {
+      "main": [
+        [
+          {
+            "node": "Send clinic error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder schedule": {
+      "main": [
+        [
+          {
+            "node": "Read bookings for reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read bookings for reminders": {
+      "main": [
+        [
+          {
+            "node": "Prepare 24-hour reminders",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare 1-hour reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare 24-hour reminders": {
+      "main": [
+        [
+          {
+            "node": "Send 24-hour reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send 24-hour reminders": {
+      "main": [
+        [
+          {
+            "node": "Mark 24-hour reminder sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare 1-hour reminders": {
+      "main": [
+        [
+          {
+            "node": "Send 1-hour reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send 1-hour reminders": {
+      "main": [
+        [
+          {
+            "node": "Mark 1-hour reminder sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "UTC"
+  },
+  "id": "C59igHw1sKOTD9on",
+  "versionId": "vp-bookings-workflow-v7",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
